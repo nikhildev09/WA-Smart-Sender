@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WA Smart Sender</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="bg-slate-950 text-slate-100">
+    <main class="w-[460px] max-h-[720px] overflow-y-auto bg-slate-950">
+      <header class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/95 px-4 py-4 backdrop-blur">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="text-lg font-semibold tracking-normal">WA Smart Sender</h1>
+            <p class="mt-1 text-xs text-slate-400">Semi-automated sending for opted-in WhatsApp contacts.</p>
+          </div>
+          <span id="statusPill" class="rounded-full border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">Idle</span>
+        </div>
+      </header>
+
+      <section class="grid gap-4 p-4">
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3 shadow-xl shadow-black/20">
+          <div class="grid grid-cols-4 gap-2">
+            <button id="startBtn" class="btn btn-primary" data-tooltip="Starts sending pending queue items with saved delays, breaks, and daily limit.">Start</button>
+            <button id="pauseBtn" class="btn btn-secondary" data-tooltip="Pauses the queue after the current in-progress send finishes.">Pause</button>
+            <button id="stopBtn" class="btn btn-danger" data-tooltip="Stops sending and returns any in-progress contact to pending.">Stop</button>
+            <button id="clearQueueBtn" class="btn btn-ghost" data-tooltip="Removes all queue items and resets counters.">Clear</button>
+          </div>
+          <label class="mt-3 flex items-start gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/30 p-3 text-xs leading-5 text-emerald-100" data-tooltip="Keep this checked only when these contacts agreed to receive your messages.">
+            <input id="optInCheck" type="checkbox" class="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-900" checked>
+            <span>I confirm these contacts opted in to receive these messages.</span>
+          </label>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="section-title">
+              <h2 class="text-sm font-semibold">Queue Status</h2>
+              <span class="info-dot" tabindex="0" data-tooltip="Shows pending contacts, sent, failed, skipped, current number, and the next scheduled send time.">?</span>
+            </div>
+            <span id="nextRunText" class="text-xs text-slate-400">No scheduled send</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <div class="metric">
+              <span class="metric-label">Pending</span>
+              <strong id="pendingCount">0</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Sent</span>
+              <strong id="sentCount">0</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Failed</span>
+              <strong id="failedCount">0</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Skipped</span>
+              <strong id="skippedCount">0</strong>
+            </div>
+          </div>
+          <div class="mt-3 rounded-md border border-slate-800 bg-slate-950 p-3">
+            <p class="text-xs uppercase tracking-wide text-slate-500">Current number</p>
+            <p id="currentNumber" class="mt-1 truncate text-sm text-slate-200">None</p>
+          </div>
+          <div class="mt-3 rounded-md border border-slate-800 bg-slate-950 p-3">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <div class="section-title">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-300">Queue Details</h3>
+                <span class="info-dot" tabindex="0" data-tooltip="Shows each number with its latest queue result. Failed rows include the error; skipped rows include the skip reason.">?</span>
+              </div>
+              <span id="queueDetailsSummary" class="text-[11px] text-slate-500">No contacts</span>
+            </div>
+            <div class="queue-filter-bar" role="tablist" aria-label="Queue detail filters">
+              <button id="queueFilterAll" class="queue-filter active" type="button" data-filter="all" data-tooltip="Show every queued, sent, failed, and skipped number.">All</button>
+              <button id="queueFilterPending" class="queue-filter" type="button" data-filter="pending" data-tooltip="Show numbers still waiting or currently sending.">Pending</button>
+              <button id="queueFilterSent" class="queue-filter" type="button" data-filter="sent" data-tooltip="Show numbers that were sent successfully.">Sent</button>
+              <button id="queueFilterFailed" class="queue-filter" type="button" data-filter="failed" data-tooltip="Show numbers that failed, with the error reason.">Failed</button>
+              <button id="queueFilterSkipped" class="queue-filter" type="button" data-filter="skipped" data-tooltip="Show invalid or duplicate numbers skipped during import.">Skipped</button>
+            </div>
+            <div id="queueDetailsList" class="queue-details-list mt-2"></div>
+          </div>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="section-title mb-3">
+            <h2 class="text-sm font-semibold">CSV Upload</h2>
+            <span class="info-dot" tabindex="0" data-tooltip="Upload a CSV with Name and Phone columns. Phone numbers must include country code.">?</span>
+          </div>
+          <input id="csvInput" type="file" accept=".csv,text/csv" class="file-input" title="Choose a CSV file with Name and Phone columns.">
+          <p class="mt-2 text-xs text-slate-400">Expected columns: <span class="font-medium text-slate-300">Name,Phone</span></p>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="section-title mb-3">
+            <h2 class="text-sm font-semibold">Manual Number Input</h2>
+            <span class="info-dot" tabindex="0" data-tooltip="Paste many phone numbers at once. Put one number per line, with country code, then click Add Numbers.">?</span>
+          </div>
+          <textarea id="manualPhones" rows="5" placeholder="918767543234&#10;918765678987&#10;914587678867" class="textarea" title="Paste one or many numbers, preferably one number per line."></textarea>
+          <button id="addManualBtn" class="btn btn-secondary mt-2 w-full" data-tooltip="Adds pasted numbers to the queue and skips invalid or duplicate entries.">Add Numbers</button>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="section-title">
+              <h2 class="text-sm font-semibold">Delay Settings</h2>
+              <span class="info-dot" tabindex="0" data-tooltip="Controls random wait time between messages, daily cap, and longer breaks after a fixed number of sends.">?</span>
+            </div>
+            <button id="saveSettingsBtn" class="btn btn-ghost px-3" data-tooltip="Saves delay, break, and daily limit settings locally.">Save</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="field-label">Min delay seconds
+              <input id="minDelay" type="number" min="10" max="3600" class="input mt-1" title="Shortest random wait before the next message.">
+            </label>
+            <label class="field-label">Max delay seconds
+              <input id="maxDelay" type="number" min="10" max="7200" class="input mt-1" title="Longest random wait before the next message.">
+            </label>
+            <label class="field-label">Daily send limit
+              <input id="dailyLimit" type="number" min="1" max="300" class="input mt-1" title="Maximum messages the queue can send per local day.">
+            </label>
+            <label class="field-label">Break every
+              <input id="breakEvery" type="number" min="1" max="100" class="input mt-1" title="How many messages are sent before a longer break starts.">
+            </label>
+            <label class="field-label">Break min seconds
+              <input id="breakMin" type="number" min="60" max="7200" class="input mt-1" title="Shortest scheduled break duration.">
+            </label>
+            <label class="field-label">Break max seconds
+              <input id="breakMax" type="number" min="60" max="14400" class="input mt-1" title="Longest scheduled break duration.">
+            </label>
+          </div>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="section-title">
+              <h2 class="text-sm font-semibold">Template Management</h2>
+              <span class="info-dot" tabindex="0" data-tooltip="Save up to five message templates. One template is picked randomly for every queued contact.">?</span>
+            </div>
+            <button id="saveTemplatesBtn" class="btn btn-ghost px-3" data-tooltip="Saves all template boxes locally.">Save</button>
+          </div>
+          <div id="templatesWrap" class="grid gap-2"></div>
+          <p class="mt-2 text-xs text-slate-400">Use <span class="font-medium text-slate-300">{name}</span> to personalize each message.</p>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="section-title">
+              <h2 class="text-sm font-semibold">Attachment Upload</h2>
+              <span class="info-dot" tabindex="0" data-tooltip="Choose one image, PDF, or document. It is attached before sending each queued message.">?</span>
+            </div>
+            <button id="clearAttachmentBtn" class="btn btn-ghost px-3" data-tooltip="Removes the saved attachment.">Clear</button>
+          </div>
+          <input id="attachmentInput" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" class="file-input" title="Choose an image, PDF, or document up to 12 MB.">
+          <div id="attachmentInfo" class="mt-2 text-xs text-slate-400">No attachment selected</div>
+        </section>
+
+        <section class="rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="section-title">
+              <h2 class="text-sm font-semibold">Logs</h2>
+              <span class="info-dot" tabindex="0" data-tooltip="Shows current number, sent, failed, skipped, daily limit, and WhatsApp UI errors.">?</span>
+            </div>
+            <button id="clearLogsBtn" class="btn btn-ghost px-3" data-tooltip="Clears the visible log history stored by the extension.">Clear</button>
+          </div>
+          <div id="logsArea" class="logs-area"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="assets/papaparse.min.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
